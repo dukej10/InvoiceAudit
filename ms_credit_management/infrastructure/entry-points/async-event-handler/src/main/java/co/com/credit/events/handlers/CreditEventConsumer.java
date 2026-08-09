@@ -27,42 +27,70 @@ public class CreditEventConsumer {
 
     @EventListener(ApplicationReadyEvent.class)
     public void startConsuming() {
-        receiver.consumeAutoAck(queue)
-                .map(delivery -> new String(delivery.getBody(), StandardCharsets.UTF_8))
-                .doOnNext(json -> log.info("[RABBITMQ] Crédito recibido: {}", json))
-                .flatMap(this::processMessage)
-                .doOnNext(v -> log.info("Crédito aplicado correctamente"))
-                .onErrorContinue((err, obj) -> log.error("Error procesando mensaje", err))
-                .subscribe();
 
-        log.info("Consumidor de eventos de crédito iniciado → cola: {}", queue);
+        receiver.consumeAutoAck(queue)
+                .map(delivery -> new String(
+                        delivery.getBody(),
+                        StandardCharsets.UTF_8
+                ))
+                .doOnNext(json ->
+                        log.info("[RABBITMQ] Crédito recibido: {}", json)
+                )
+                .flatMap(this::processMessage)
+                .subscribe(
+                        null,
+                        error -> log.error(
+                                "[RABBITMQ] Error en consumidor",
+                                error
+                        )
+                );
+
+        log.info(
+                "Consumidor de eventos de crédito iniciado → cola: {}",
+                queue
+        );
     }
 
     private Mono<Void> processMessage(String json) {
-        return Mono.justOrEmpty(parseEvent(json))
+
+        return parseEvent(json)
                 .flatMap(event ->
-                        creditUseCase.saveCredit(event.clientId(), event.totalAmount())
-                                .doOnSuccess(creditResult -> log.info("[CREDIT SUCCESS] Crédito aplicado → " +
-                                                "clientId: {}",
-                                                creditResult.getClientId())
+                        creditUseCase.saveCredit(
+                                        event.clientId(),
+                                        event.totalAmount()
                                 )
-                                .doOnError(e ->
-                                        log.error("[CREDIT ERROR] Fallo al aplicar crédito → clientId: {}, monto: {}, " +
-                                                        "error: {}",
-                                                event.clientId(), event.totalAmount(), e.getMessage(), e)
+                                .doOnSuccess(credit ->
+                                        log.info(
+                                                "[CREDIT SUCCESS] Crédito aplicado → clientId: {}",
+                                                credit.getClientId()
+                                        )
                                 )
-                                .onErrorResume(e -> Mono.empty()) // auto-ack → mensaje ya consumido
-                                .then(Mono.just(event)) // para que siga el flujo si necesitas algo más
-                )
-                .then();
+                                .doOnError(error ->
+                                        log.error(
+                                                "[CREDIT ERROR] Fallo al aplicar crédito → " +
+                                                        "clientId: {}, monto: {}, error: {}",
+                                                event.clientId(),
+                                                event.totalAmount(),
+                                                error.getMessage(),
+                                                error
+                                        )
+                                )
+                                .then()
+                );
     }
 
-    private CreditEvent parseEvent(String json) {
-        try {
-            return objectMapper.readValue(json, CreditEvent.class);
-        } catch (Exception e) {
-            log.warn("JSON inválido descartado: {}", json);
-            return null;
-        }
+    private Mono<CreditEvent> parseEvent(String json) {
+
+        return Mono.fromCallable(() ->
+                        objectMapper.readValue(json, CreditEvent.class)
+                )
+                .doOnError(error ->
+                        log.error(
+                                "[RABBITMQ] JSON inválido: {}",
+                                json,
+                                error
+                        )
+                )
+                .onErrorResume(error -> Mono.empty());
     }
 }

@@ -8,4 +8,6 @@ public interface CreditRepository {
     Mono<Credit> saveCredit(Credit credit);
 
     Mono<Credit> findByClientId(String clientId);
+
+    Mono<Credit> findByClientIdAndCreditStateTrue(String clientId);
 }

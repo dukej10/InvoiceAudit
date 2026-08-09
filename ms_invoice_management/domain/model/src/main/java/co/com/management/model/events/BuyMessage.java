@@ -15,6 +15,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder(toBuilder = true)
 public class BuyMessage {
+    private UUID messageId;
     private UUID clientId;
     private BigDecimal totalAmount;
 }

@@ -9,6 +9,10 @@ import java.math.BigDecimal;
 public record CreditEvent(
 
         @NotBlank
+        @JsonProperty("messageId")
+        String messageId,
+
+        @NotBlank
         @JsonProperty("clientId")
         String clientId,
 
