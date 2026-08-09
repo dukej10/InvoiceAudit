@@ -43,7 +43,9 @@ public class RabbitMQMessageSender implements EventsGateway {
                 .flatMap(msg -> sender.send(Mono.just(msg)))
                 .retryWhen(Retry.backoff(3, Duration.ofSeconds(1))
                         .doBeforeRetry(rs ->
-                                log.warn("Retrying send message: attempt {}", rs.totalRetries())))
+                                log.warn("Retrying send message: attempt {}", rs.totalRetries())
+                        )
+                )
                 .doOnSuccess(v -> log.info("Message sent successfully: {}", message))
                 .doOnError(e -> log.error("Error sending message: {}", message, e));
     }

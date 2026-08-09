@@ -39,6 +39,7 @@ public class InvoiceUseCase {
                 ).flatMap(
                         invoiceSaved -> eventsGateway.send(
                                 BuyMessage.builder()
+                                        .messageId(UUID.randomUUID())
                                         .clientId(invoiceSaved.getClientId())
                                         .totalAmount(invoiceSaved.getTotalAmount())
                                         .build()

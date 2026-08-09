@@ -15,29 +15,31 @@ public class CreditUseCase {
 
     public Mono<Credit> saveCredit(String clientId, BigDecimal amount) {
         return creditRepository.findByClientId(clientId)
-                .map(existing -> {
-                    existing.setCurrentCreditLimit(existing.getCurrentCreditLimit().add(amount));
-                    existing.setUpdatedDate(LocalDateTime.now());
-                    return existing;
+                .map(credit -> {
+                    credit.setCurrentCreditLimit(credit.getCurrentCreditLimit().add(amount));
+                    credit.setUpdatedDate(Utility.nowColombia());
+                    return credit;
                 })
-                .defaultIfEmpty(
+                .switchIfEmpty( Mono.defer(()->
+                        creditRepository.saveCredit(
                         Credit.builder()
                                 .clientId(clientId)
                                 .initialCreditLimit(amount)
                                 .currentCreditLimit(amount)
                                 .creditState(true)
-                                .createdDate(LocalDateTime.now())
-                                .updatedDate(LocalDateTime.now())
+                                .createdDate(Utility.nowColombia())
                                 .build()
+                        )
+                            )
                 )
                 .flatMap(creditRepository::saveCredit);
     }
 
     public Mono<Credit> closeCredit (String clientId){
-        return creditRepository.findByClientId(clientId)
+        return creditRepository.findByClientIdAndCreditStateTrue(clientId)
                 .map(existing -> {
                     existing.setCreditState(false);
-                    existing.setUpdatedDate(LocalDateTime.now());
+                    existing.setUpdatedDate(Utility.nowColombia());
                     return existing;
                 }).flatMap(creditRepository::saveCredit);
     }
