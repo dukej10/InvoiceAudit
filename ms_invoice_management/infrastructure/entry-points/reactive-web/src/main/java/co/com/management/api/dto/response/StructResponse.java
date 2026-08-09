@@ -17,16 +17,17 @@ public class StructResponse {
     );
 
 
-    public static <T> ResponseDTO<T> structureRS(T dto, int statusCode) {
-        var metaInfo = structureMeta(MESSAGE_MAP.get(statusCode), statusCode);
+    public static <T> ResponseDTO<T> structureRS(T dto, int statusCode, String messageId) {
+        var metaInfo = structureMeta(MESSAGE_MAP.get(statusCode), statusCode, messageId);
         return new ResponseDTO<>(
                 metaInfo,
                 dto
         );
     }
 
-    private static MetaDTO structureMeta(String message, int statusCode) {
+    private static MetaDTO structureMeta(String message, int statusCode, String messageId) {
         return new MetaDTO(
+                messageId,
                 formatDate(),
                 message,
                 statusCode

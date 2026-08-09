@@ -14,6 +14,8 @@ import lombok.Setter;
 @AllArgsConstructor
 public class MetaDTO {
 
+    private  String messageId;
+
     private String requestDateTime;
 
     private String message;

@@ -10,6 +10,7 @@ import org.springframework.web.reactive.function.server.ServerRequest;
 import reactor.core.publisher.Mono;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -21,16 +22,26 @@ public class RequestValidator {
 
     public Mono<ServerRequest> requireHeaders(
             ServerRequest request,
-            Collection<String> requiredHeaders) {
+            Map<String, String> requiredHeaders) {
 
-        Set<String> missing = requiredHeaders.stream()
-                .filter(headerName  -> request.headers().firstHeader(headerName) == null
-                        || request.headers().firstHeader(headerName).trim().isEmpty())
+        Set<String> invalidHeaders = requiredHeaders.entrySet().stream()
+                .filter(entry -> isInvalid(
+                        request.headers().firstHeader(entry.getKey()), entry.getValue()
+                ))
+                .map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
 
-        return missing.isEmpty()
+        return invalidHeaders.isEmpty()
                 ? Mono.just(request)
-                : Mono.error(new MissingParametersException(missing));
+                : Mono.error(new MissingParametersException(invalidHeaders));
+    }
+
+    private boolean isInvalid(String value, String regex){
+        if (value == null || value.isBlank()) {
+            return true;
+        }
+        return !regex.isBlank() &&
+                !value.matches(regex);
     }
 
     public Mono<ServerRequest> requireParams(
@@ -54,9 +65,9 @@ public class RequestValidator {
                 .filter(v -> {
                     try {
                         request.pathVariable(v);
-                        return false; // existe
+                        return false;
                     } catch (IllegalArgumentException ex) {
-                        return true; // no existe
+                        return true;
                     }
                 })
                 .collect(Collectors.toSet());
@@ -82,7 +93,6 @@ public class RequestValidator {
                 : Mono.error(new ConstraintViolationException("Error de validación en los campos", violations));
     }
 
-    // Versión sin grupos (útil para creación cuando no tienes grupo Create)
     public <T> Mono<T> validateDto(T dto) {
         return validateDto(dto, new Class<?>[0]);
     }

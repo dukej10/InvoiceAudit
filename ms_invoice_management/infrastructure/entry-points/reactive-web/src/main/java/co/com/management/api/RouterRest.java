@@ -9,6 +9,8 @@ import org.springframework.web.reactive.function.server.RouterFunction;
 import org.springframework.web.reactive.function.server.RouterFunctions;
 import org.springframework.web.reactive.function.server.ServerResponse;
 
+import java.util.Map;
+
 import static org.springframework.web.reactive.function.server.RequestPredicates.path;
 
 @Configuration
@@ -16,6 +18,12 @@ import static org.springframework.web.reactive.function.server.RequestPredicates
 public class RouterRest {
 
     private static final String API_V1 = "/api/v1";
+
+    private final RequestValidator validator;
+
+    private static final Map<String, String> INFO_HEADERS = Map.of(
+            Constants.MESSAGE_ID, Constants.MESSAGE_ID_REGEX
+    );
 
     private final ClientHandler clientHandler;
     private final InvoiceHandler invoiceHandler;
@@ -40,6 +48,12 @@ public class RouterRest {
                                 .GET("/all", invoiceHandler::getInvoicesPageable)
                                 .DELETE("/delete/{id}", invoiceHandler::deleteInvoice)
                                 .DELETE("/delete/all-by-client/{id}", invoiceHandler::deleteAlInvoicesByClient)
+                        )
+                ).filter(
+                        ((request, next) ->
+                                validator.requireHeaders(request, INFO_HEADERS)
+                                        .flatMap(result -> next.handle(request)
+                                        )
                         )
                 )
                 .build();
