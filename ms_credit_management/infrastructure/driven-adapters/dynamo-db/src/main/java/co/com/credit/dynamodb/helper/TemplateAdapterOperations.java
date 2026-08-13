@@ -1,6 +1,7 @@
 package co.com.credit.dynamodb.helper;
 
 import org.reactivecommons.utils.ObjectMapper;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import software.amazon.awssdk.core.async.SdkPublisher;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbAsyncIndex;
@@ -65,17 +66,16 @@ public abstract class TemplateAdapterOperations<E, K, V> {
         return listOfModel(pagePublisher);
     }
 
-    /**
-     * @return Mono<List < E>>
-     * @implNote Bancolombia does not suggest the Scan function for DynamoDB tables due to the low performance resulting
-     * from the design of the database engine (Key value). Optimize the query using Query, GetItem or BatchGetItem
-     * functions, and if necessary, consider the Single-Table Design pattern for DynamoDB.
-     * @deprecated
-     */
     @Deprecated(forRemoval = true)
     public Mono<List<E>> scan() {
         PagePublisher<V> pagePublisher = table.scan();
         return listOfModel(pagePublisher);
+    }
+
+    public Flux<E> scanAll() {
+        return Flux.from(table.scan())
+                .flatMapIterable(Page::items)
+                .map(this::toModel);
     }
 
     private Mono<List<E>> listOfModel(PagePublisher<V> pagePublisher) {

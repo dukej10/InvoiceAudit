@@ -1,6 +1,6 @@
 package co.com.credit.dynamodb.helper;
 
-import co.com.credit.dynamodb.DynamoDBTemplateAdapter;
+import co.com.credit.dynamodb.ClientAdapter;
 import co.com.credit.dynamodb.models.ClientEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,10 +57,10 @@ class TemplateAdapterOperationsTest {
         when(customerTable.putItem(modelEntity)).thenReturn(CompletableFuture.runAsync(()->{}));
         when(mapper.map(modelEntity, ClientEntity.class)).thenReturn(modelEntity);
 
-        DynamoDBTemplateAdapter dynamoDBTemplateAdapter =
-                new DynamoDBTemplateAdapter(dynamoDbEnhancedAsyncClient, mapper);
+        ClientAdapter clientAdapter =
+                new ClientAdapter(dynamoDbEnhancedAsyncClient, mapper);
 
-        StepVerifier.create(dynamoDBTemplateAdapter.save(modelEntity))
+        StepVerifier.create(clientAdapter.save(modelEntity))
                 .expectNextCount(1)
                 .verifyComplete();
     }
@@ -74,10 +74,10 @@ class TemplateAdapterOperationsTest {
                 .thenReturn(CompletableFuture.completedFuture(modelEntity));
         when(mapper.map(modelEntity, Object.class)).thenReturn("value");
 
-        DynamoDBTemplateAdapter dynamoDBTemplateAdapter =
-                new DynamoDBTemplateAdapter(dynamoDbEnhancedAsyncClient, mapper);
+        ClientAdapter clientAdapter =
+                new ClientAdapter(dynamoDbEnhancedAsyncClient, mapper);
 
-        StepVerifier.create(dynamoDBTemplateAdapter.getById("id"))
+        StepVerifier.create(clientAdapter.getById("id"))
                 .expectNext("value")
                 .verifyComplete();
     }
@@ -90,10 +90,10 @@ class TemplateAdapterOperationsTest {
         when(customerTable.deleteItem(modelEntity))
                 .thenReturn(CompletableFuture.completedFuture(modelEntity));
 
-        DynamoDBTemplateAdapter dynamoDBTemplateAdapter =
-                new DynamoDBTemplateAdapter(dynamoDbEnhancedAsyncClient, mapper);
+        ClientAdapter clientAdapter =
+                new ClientAdapter(dynamoDbEnhancedAsyncClient, mapper);
 
-        StepVerifier.create(dynamoDBTemplateAdapter.delete(modelEntity))
+        StepVerifier.create(clientAdapter.delete(modelEntity))
                 .expectNext("value")
                 .verifyComplete();
     }
