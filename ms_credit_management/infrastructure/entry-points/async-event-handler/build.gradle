@@ -5,5 +5,7 @@ dependencies {
     implementation 'org.springframework:spring-context'
     implementation group: 'org.springframework.boot', name: 'spring-boot-starter-validation', version: '2.7.2'
     implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
 
 }

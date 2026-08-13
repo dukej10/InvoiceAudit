@@ -1,5 +1,6 @@
 package co.com.credit.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -19,6 +20,14 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder(toBuilder = true)
 public class CreditDTO {
+
+    @NotBlank
+    @JsonProperty("messageId")
+    String messageId;
+
+    @NotBlank
+    @JsonProperty("eventType")
+    String eventType;
 
     @NotBlank(message = "clientId is required")
     @Size(min = 1, max = 50, message = "clientId must be between 1 and 50 characters")

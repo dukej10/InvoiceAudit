@@ -5,6 +5,8 @@ spring:
     name: "CreditManagement"
   devtools:
     add-properties: false
+  webflux:
+    base-path: "/ms_credit_management"
   h2:
     console:
       enabled: true

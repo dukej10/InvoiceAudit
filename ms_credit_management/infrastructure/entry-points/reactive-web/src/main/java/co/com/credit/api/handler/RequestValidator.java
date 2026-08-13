@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import reactor.core.publisher.Mono;
 
-import java.util.Collection;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -18,6 +18,30 @@ import java.util.stream.Collectors;
 public class RequestValidator {
 
     private final Validator validator;
+
+    public Mono<ServerRequest> requireHeaders(
+            ServerRequest request,
+            Map<String, String> requiredHeaders) {
+
+        Set<String> invalidHeaders = requiredHeaders.entrySet().stream()
+                .filter(entry -> isInvalid(
+                        request.headers().firstHeader(entry.getKey()), entry.getValue()
+                ))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
+
+        return invalidHeaders.isEmpty()
+                ? Mono.just(request)
+                : Mono.error(new MissingParametersException(invalidHeaders));
+    }
+
+    private boolean isInvalid(String value, String regex){
+        if (value == null || value.isBlank()) {
+            return true;
+        }
+        return !regex.isBlank() &&
+                !value.matches(regex);
+    }
 
     public <T> Mono<T> validateDto(T dto, Class<?>... groups) {
         Set<ConstraintViolation<T>> violations = validator.validate(dto, groups);
