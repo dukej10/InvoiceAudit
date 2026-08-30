@@ -1,4 +1,4 @@
-package co.com.credit.usecase.credit;
+package co.com.credit.usecase;
 
 import lombok.experimental.UtilityClass;
 

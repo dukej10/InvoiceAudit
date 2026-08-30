@@ -3,7 +3,10 @@ package co.com.management.usecase.client;
 import co.com.management.model.PageResult;
 import co.com.management.model.client.Client;
 import co.com.management.model.client.gateways.ClientRepository;
+import co.com.management.model.events.EventType;
+import co.com.management.model.events.gateways.EventsGateway;
 import co.com.management.model.invoice.gateways.InvoiceRepository;
+import co.com.management.usecase.Utils;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
 
@@ -13,8 +16,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ClientUseCase {
     private final ClientRepository clientRepository;
-
     private final InvoiceRepository invoiceRepository;
+    private final EventsGateway eventsGateway;
+
 
     public Mono<Client> saveClient(Client client) {
         client.setCreatedDate(LocalDateTime.now());
@@ -36,7 +40,12 @@ public class ClientUseCase {
 
     public Mono<Void> deleteById(UUID id) {
         return invoiceRepository.deleteAllByClientId(id).then(
-                clientRepository.deleteClient(id)
+                clientRepository.deleteClient(id).then(
+                        eventsGateway.send(
+                                Utils.structMsg(id, null,
+                                        EventType.CLOSE_CREDIT)
+                        )
+                )
         );
     }
 

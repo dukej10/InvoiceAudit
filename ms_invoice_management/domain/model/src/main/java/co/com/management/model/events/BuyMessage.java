@@ -18,4 +18,5 @@ public class BuyMessage {
     private UUID messageId;
     private UUID clientId;
     private BigDecimal totalAmount;
+    private EventType eventType;
 }

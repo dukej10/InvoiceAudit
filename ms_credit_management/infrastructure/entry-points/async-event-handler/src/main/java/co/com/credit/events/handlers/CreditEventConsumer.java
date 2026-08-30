@@ -1,7 +1,6 @@
 package co.com.credit.events.handlers;
 
 import co.com.credit.events.entities.CreditEvent;
-import co.com.credit.events.mapper.EventMapper;
 import co.com.credit.model.credit.Credit;
 import co.com.credit.usecase.credit.CreditUseCase;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,7 +24,6 @@ public class CreditEventConsumer {
     private final Receiver receiver;
     private final ObjectMapper objectMapper;
     private final CreditUseCase creditUseCase;
-    private final EventMapper eventMapper;
 
     @Value("${rabbitmq.queue:audit-queue}")
     private String queue;
@@ -33,118 +31,60 @@ public class CreditEventConsumer {
     @EventListener(ApplicationReadyEvent.class)
     public void startConsuming() {
         receiver.consumeAutoAck(queue)
-                .map(this::extractMessage)
-                .flatMap(this::processMessage)
+                .map(this::toJson)
+                .flatMap(this::handle)
                 .subscribe(
-                        ignored -> {
-                        },
-                        this::handleConsumerError
+                        unused -> {},
+                        error -> log.error("[RABBITMQ] Error inesperado en el consumidor", error)
                 );
-
-        logConsumerStarted();
+        log.info("Consumidor de eventos de crédito iniciado → cola: {}", queue);
     }
 
-    private String extractMessage(Delivery delivery) {
-        return new String(
-                delivery.getBody(),
-                StandardCharsets.UTF_8
-        );
+    private String toJson(Delivery delivery) {
+        return new String(delivery.getBody(), StandardCharsets.UTF_8);
     }
 
-    private Mono<Void> processMessage(String json) {
-        logReceivedMessage(json);
-
-        return parseEvent(json)
-                .flatMap(this::processCreditEvent);
+    private Mono<Void> handle(String json) {
+        return deserialize(json)
+                .doOnNext(e -> log.info(
+                        "[RABBITMQ] Evento recibido → type: {}, messageId: {}, clientId: {}",
+                        e.eventType(), e.messageId(), e.clientId()))
+                .flatMap(this::dispatch)
+                .onErrorResume(error -> Mono.empty());
     }
 
-    private Mono<CreditEvent> parseEvent(String json) {
-        return Mono.fromCallable(() ->
-                        objectMapper.readValue(json, CreditEvent.class)
-                )
-                .onErrorResume(error -> handleInvalidMessage(json, error));
+    private Mono<CreditEvent> deserialize(String json) {
+        return Mono.fromCallable(() -> objectMapper.readValue(json, CreditEvent.class))
+                .doOnError(e -> log.error("[RABBITMQ] JSON inválido. Mensaje descartado: {}", json, e))
+                .onErrorResume(e -> Mono.empty());
     }
 
-    private Mono<Void> processCreditEvent(CreditEvent event) {
-        return creditUseCase.saveCredit(
-                        event.messageId(),
-                        event.clientId(),
-                        event.totalAmount()
-                )
-                .doOnSuccess(credit -> logProcessingResult(event, credit))
-                .doOnError(error -> logProcessingError(event, error))
-                .then();
+    private Mono<Void> dispatch(CreditEvent event) {
+        return switch (event.eventType()) {
+            case BUY -> creditUseCase
+                    .saveCredit(event.messageId(), event.clientId(), event.totalAmount())
+                    .doOnSuccess(c -> logResult(event, c))
+                    .doOnError(e -> logError(event, e))
+                    .then();
+            case CLOSE_CREDIT -> creditUseCase
+                    .closeCredit(event.clientId(), event.messageId())
+                    .doOnSuccess(c -> logResult(event, c))
+                    .doOnError(e -> logError(event, e))
+                    .then();
+        };
     }
 
-    private Mono<CreditEvent> handleInvalidMessage(
-            String json,
-            Throwable error) {
-
-        log.error(
-                "[RABBITMQ] JSON inválido. Mensaje descartado: {}",
-                json,
-                error
-        );
-
-        return Mono.empty();
-    }
-
-    private void logReceivedMessage(String json) {
-        log.info(
-                "[RABBITMQ] Evento de crédito recibido: {}",
-                json
-        );
-    }
-
-    private void logProcessingResult(
-            CreditEvent event,
-            Credit credit) {
-
+    private void logResult(CreditEvent event, Credit credit) {
         if (credit == null) {
-            logDuplicateEvent(event);
+            log.info("[CREDIT DUPLICATE] Evento ya procesado → messageId: {}", event.messageId());
             return;
         }
-
-        log.info(
-                "[CREDIT SUCCESS] Crédito aplicado → messageId: {}, clientId: {}",
-                event.messageId(),
-                credit.getClientId()
-        );
+        log.info("[CREDIT SUCCESS] messageId: {}, clientId: {}, eventType: {}",
+                event.messageId(), event.clientId(), event.eventType());
     }
 
-    private void logDuplicateEvent(CreditEvent event) {
-        log.info(
-                "[CREDIT DUPLICATE] Evento ya procesado → messageId: {}",
-                event.messageId()
-        );
-    }
-
-    private void logProcessingError(
-            CreditEvent event,
-            Throwable error) {
-
-        log.error(
-                "[CREDIT ERROR] Fallo al aplicar crédito → " +
-                        "messageId: {}, clientId: {}, monto: {}, error: {}",
-                event.messageId(),
-                event.clientId(),
-                event.totalAmount(),
-                error.getMessage(),
-                error
-        );
-    }
-
-    private void handleConsumerError(Throwable error) {
-        log.error(
-                "[RABBITMQ] Error inesperado en el consumidor",
-                error
-        );
-    }
-
-    private void logConsumerStarted() {
-        log.info(
-                "Consumidor de eventos de crédito iniciado → cola: {}",
-                queue
-        );
+    private void logError(CreditEvent event, Throwable error) {
+        log.error("[CREDIT ERROR] messageId: {}, clientId: {}, eventType: {}, error: {}",
+                event.messageId(), event.clientId(), event.eventType(), error.getMessage(), error);
     }
 }

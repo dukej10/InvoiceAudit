@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @DynamoDbBean
-public class ClientEntity {
+public class CreditEntity {
 
     private String clientId;
     private Boolean creditState;
