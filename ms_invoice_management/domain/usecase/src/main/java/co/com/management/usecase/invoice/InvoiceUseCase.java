@@ -3,11 +3,13 @@ package co.com.management.usecase.invoice;
 import co.com.management.model.PageResult;
 import co.com.management.model.client.gateways.ClientRepository;
 import co.com.management.model.events.BuyMessage;
+import co.com.management.model.events.EventType;
 import co.com.management.model.events.gateways.EventsGateway;
 import co.com.management.model.invoice.Invoice;
 import co.com.management.model.product.Product;
 import co.com.management.model.invoice.gateways.InvoiceRepository;
 import co.com.management.model.product.gateways.ProductRepository;
+import co.com.management.usecase.Utils;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
 
@@ -38,11 +40,8 @@ public class InvoiceUseCase {
                         invoiceRepository.registerInvoice(invoice)
                 ).flatMap(
                         invoiceSaved -> eventsGateway.send(
-                                BuyMessage.builder()
-                                        .messageId(UUID.randomUUID())
-                                        .clientId(invoiceSaved.getClientId())
-                                        .totalAmount(invoiceSaved.getTotalAmount())
-                                        .build()
+                                Utils.structMsg(invoice.getClientId(), invoiceSaved.getTotalAmount(),
+                                        EventType.BUY)
                         ).then(Mono.just(invoiceSaved))
                 );
     }
