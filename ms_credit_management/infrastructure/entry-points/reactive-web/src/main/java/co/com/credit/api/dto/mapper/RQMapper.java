@@ -9,5 +9,6 @@ import org.mapstruct.Mapper;
 @Mapper(componentModel = "spring")
 public interface RQMapper {
     Credit toModel(CreditDTO creditDTO);
+    CreditDTO toDTO(Credit credit);
     ProcessedEventDTO toDTO(ProcessedEvent processedEvent);
 }

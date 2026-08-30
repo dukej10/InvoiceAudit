@@ -1,7 +1,7 @@
 package co.com.credit.dynamodb.helper;
 
-import co.com.credit.dynamodb.ClientAdapter;
-import co.com.credit.dynamodb.models.ClientEntity;
+import co.com.credit.dynamodb.CreditAdapter;
+import co.com.credit.dynamodb.models.CreditEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -28,25 +28,25 @@ class TemplateAdapterOperationsTest {
     private ObjectMapper mapper;
 
     @Mock
-    private DynamoDbAsyncTable<ClientEntity> customerTable;
+    private DynamoDbAsyncTable<CreditEntity> customerTable;
 
-    private ClientEntity modelEntity;
+    private CreditEntity modelEntity;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
 
-        when(dynamoDbEnhancedAsyncClient.table("table_name", TableSchema.fromBean(ClientEntity.class)))
+        when(dynamoDbEnhancedAsyncClient.table("table_name", TableSchema.fromBean(CreditEntity.class)))
                 .thenReturn(customerTable);
 
-        modelEntity = new ClientEntity();
+        modelEntity = new CreditEntity();
         modelEntity.setId("id");
         modelEntity.setAtr1("atr1");
     }
 
     @Test
     void modelEntityPropertiesMustNotBeNull() {
-        ClientEntity modelEntityUnderTest = new ClientEntity("id", "atr1");
+        CreditEntity modelEntityUnderTest = new CreditEntity("id", "atr1");
 
         assertNotNull(modelEntityUnderTest.getId());
         assertNotNull(modelEntityUnderTest.getAtr1());
@@ -55,12 +55,12 @@ class TemplateAdapterOperationsTest {
     @Test
     void testSave() {
         when(customerTable.putItem(modelEntity)).thenReturn(CompletableFuture.runAsync(()->{}));
-        when(mapper.map(modelEntity, ClientEntity.class)).thenReturn(modelEntity);
+        when(mapper.map(modelEntity, CreditEntity.class)).thenReturn(modelEntity);
 
-        ClientAdapter clientAdapter =
-                new ClientAdapter(dynamoDbEnhancedAsyncClient, mapper);
+        CreditAdapter creditAdapter =
+                new CreditAdapter(dynamoDbEnhancedAsyncClient, mapper);
 
-        StepVerifier.create(clientAdapter.save(modelEntity))
+        StepVerifier.create(creditAdapter.save(modelEntity))
                 .expectNextCount(1)
                 .verifyComplete();
     }
@@ -74,26 +74,26 @@ class TemplateAdapterOperationsTest {
                 .thenReturn(CompletableFuture.completedFuture(modelEntity));
         when(mapper.map(modelEntity, Object.class)).thenReturn("value");
 
-        ClientAdapter clientAdapter =
-                new ClientAdapter(dynamoDbEnhancedAsyncClient, mapper);
+        CreditAdapter creditAdapter =
+                new CreditAdapter(dynamoDbEnhancedAsyncClient, mapper);
 
-        StepVerifier.create(clientAdapter.getById("id"))
+        StepVerifier.create(creditAdapter.getById("id"))
                 .expectNext("value")
                 .verifyComplete();
     }
 
     @Test
     void testDelete() {
-        when(mapper.map(modelEntity, ClientEntity.class)).thenReturn(modelEntity);
+        when(mapper.map(modelEntity, CreditEntity.class)).thenReturn(modelEntity);
         when(mapper.map(modelEntity, Object.class)).thenReturn("value");
 
         when(customerTable.deleteItem(modelEntity))
                 .thenReturn(CompletableFuture.completedFuture(modelEntity));
 
-        ClientAdapter clientAdapter =
-                new ClientAdapter(dynamoDbEnhancedAsyncClient, mapper);
+        CreditAdapter creditAdapter =
+                new CreditAdapter(dynamoDbEnhancedAsyncClient, mapper);
 
-        StepVerifier.create(clientAdapter.delete(modelEntity))
+        StepVerifier.create(creditAdapter.delete(modelEntity))
                 .expectNext("value")
                 .verifyComplete();
     }

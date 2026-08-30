@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import reactor.core.publisher.Mono;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -50,8 +51,27 @@ public class RequestValidator {
                 : Mono.error(new ConstraintViolationException("Error de validación en los campos", violations));
     }
 
-    // Versión sin grupos (útil para creación cuando no tienes grupo Create)
     public <T> Mono<T> validateDto(T dto) {
         return validateDto(dto, new Class<?>[0]);
+    }
+
+    public Mono<ServerRequest> requirePathVariables(
+            ServerRequest request,
+            Collection<String> requiredPathVars) {
+
+        Set<String> missing = requiredPathVars.stream()
+                .filter(v -> {
+                    try {
+                        request.pathVariable(v);
+                        return false;
+                    } catch (IllegalArgumentException ex) {
+                        return true;
+                    }
+                })
+                .collect(Collectors.toSet());
+
+        return missing.isEmpty()
+                ? Mono.just(request)
+                : Mono.error(new MissingParametersException(missing));
     }
 }
