@@ -1,4 +1,4 @@
-package co.com.credit.events.entities;
+package co.com.credit.events.dto;
 
 import co.com.credit.events.handlers.EventType;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 
-public record CreditEvent(
+public record CreditEventDTO(
 
         @NotBlank
         @JsonProperty("messageId")
@@ -16,7 +16,7 @@ public record CreditEvent(
 
         @NotBlank
         @JsonProperty("eventType")
-        EventType eventType,
+        String eventType,
 
         @NotBlank
         @JsonProperty("clientId")

@@ -37,8 +37,11 @@ public class RouterRest {
                                 .GET("", auditHandler::getAllEvents)
                         )
                         .nest(path("/credits"), credits -> credits
+                                .GET("/by-state", auditHandler::getCreditsByState)
+                                .GET("/by-limit", auditHandler::getCreditsGreaterThan)
                                 .GET("/{clientId}", auditHandler::getCreditByClientId)
                                 .GET("", auditHandler::getAllCredits)
+
                         )
                 )
                 .filter((request, next) ->

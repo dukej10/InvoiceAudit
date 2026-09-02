@@ -4,6 +4,8 @@ import co.com.credit.model.credit.Credit;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.math.BigDecimal;
+
 public interface CreditRepository {
 
     Mono<Credit> saveCredit(Credit credit);
@@ -15,5 +17,10 @@ public interface CreditRepository {
     Mono<Credit> getByClientId(String clientId);
 
     Flux<Credit> getAll();
+
+    Flux<Credit> findByStatus(Boolean status);
+
+    Flux<Credit> findCreditsWithCurrentCreditLimitGreaterThan(BigDecimal currentCreditLimit);
+
 
 }

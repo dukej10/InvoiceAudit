@@ -46,7 +46,8 @@ public class GlobalErrorWebExceptionHandler extends AbstractErrorWebExceptionHan
         this.exceptionHandlers = Map.of(
                 MissingParametersException.class,      this::handleMissingParams,
                 ConstraintViolationException.class,    this::handleConstraintViolation,
-                BusinessException.class, this::handleSpecific
+                BusinessException.class, this::handleSpecific,
+                InvalidParametersException.class, this::handleInvalidParameters
         );
     }
 
@@ -118,6 +119,30 @@ public class GlobalErrorWebExceptionHandler extends AbstractErrorWebExceptionHan
                 .bodyValue(StructResponse.structureRS(body,
                         HttpStatus.INTERNAL_SERVER_ERROR.value(),
                         messageId));
+    }
+
+    private Mono<ServerResponse> handleInvalidParameters(
+            Throwable t,
+            String messageId) {
+
+        InvalidParametersException ex =
+                (InvalidParametersException) t;
+
+        Map<String, Object> body = Map.of(
+                "code", HttpStatus.BAD_REQUEST.value(),
+                "message", "Parámetros inválidos",
+                "errors", ex.getInvalidParameters()
+        );
+
+        return ServerResponse.status(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(
+                        StructResponse.structureRS(
+                                body,
+                                HttpStatus.BAD_REQUEST.value(),
+                                messageId
+                        )
+                );
     }
 
     private Mono<ServerResponse> handleSpecific(Throwable ex, String messageId) {

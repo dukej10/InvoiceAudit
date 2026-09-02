@@ -1,5 +1,6 @@
 package co.com.credit.api.handler;
 
+import co.com.credit.api.exception.InvalidParametersException;
 import co.com.credit.api.exception.MissingParametersException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -26,7 +27,8 @@ public class RequestValidator {
 
         Set<String> invalidHeaders = requiredHeaders.entrySet().stream()
                 .filter(entry -> isInvalid(
-                        request.headers().firstHeader(entry.getKey()), entry.getValue()
+                        request.headers().firstHeader(entry.getKey()),
+                        entry.getValue()
                 ))
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
@@ -34,25 +36,6 @@ public class RequestValidator {
         return invalidHeaders.isEmpty()
                 ? Mono.just(request)
                 : Mono.error(new MissingParametersException(invalidHeaders));
-    }
-
-    private boolean isInvalid(String value, String regex){
-        if (value == null || value.isBlank()) {
-            return true;
-        }
-        return !regex.isBlank() &&
-                !value.matches(regex);
-    }
-
-    public <T> Mono<T> validateDto(T dto, Class<?>... groups) {
-        Set<ConstraintViolation<T>> violations = validator.validate(dto, groups);
-        return violations.isEmpty()
-                ? Mono.just(dto)
-                : Mono.error(new ConstraintViolationException("Error de validación en los campos", violations));
-    }
-
-    public <T> Mono<T> validateDto(T dto) {
-        return validateDto(dto, new Class<?>[0]);
     }
 
     public Mono<ServerRequest> requirePathVariables(
@@ -73,5 +56,69 @@ public class RequestValidator {
         return missing.isEmpty()
                 ? Mono.just(request)
                 : Mono.error(new MissingParametersException(missing));
+    }
+
+    public Mono<ServerRequest> requireQueryParams(
+            ServerRequest request,
+            Map<String, String> requiredParams) {
+
+        Set<String> invalidParams = requiredParams.entrySet().stream()
+                .filter(entry -> isInvalid(
+                        request.queryParam(entry.getKey()).orElse(null),
+                        entry.getValue()
+                ))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
+
+        return invalidParams.isEmpty()
+                ? Mono.just(request)
+                : Mono.error(new MissingParametersException(invalidParams));
+    }
+
+    public Mono<ServerRequest> validateOptionalQueryParams(
+            ServerRequest request,
+            Map<String, String> optionalParams) {
+
+        Set<String> invalidParams = optionalParams.entrySet().stream()
+                .filter(entry -> {
+                    String value = request.queryParam(entry.getKey()).orElse(null);
+
+                    return value != null && isInvalid(value, entry.getValue());
+                })
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
+
+        if (!invalidParams.isEmpty()) {
+            return Mono.error(
+                    new InvalidParametersException(invalidParams)
+            );
+        }
+
+        return Mono.just(request);
+    }
+
+    public <T> Mono<T> validateDto(T dto, Class<?>... groups) {
+
+        Set<ConstraintViolation<T>> violations =
+                validator.validate(dto, groups);
+
+        return violations.isEmpty()
+                ? Mono.just(dto)
+                : Mono.error(new ConstraintViolationException(
+                "Error de validación en los campos",
+                violations
+        ));
+    }
+
+    public <T> Mono<T> validateDto(T dto) {
+        return validateDto(dto, new Class<?>[0]);
+    }
+
+    private boolean isInvalid(String value, String regex) {
+        if (value == null || value.isBlank()) {
+            return true;
+        }
+
+        return !regex.isBlank() && !value.matches(regex);
     }
 }

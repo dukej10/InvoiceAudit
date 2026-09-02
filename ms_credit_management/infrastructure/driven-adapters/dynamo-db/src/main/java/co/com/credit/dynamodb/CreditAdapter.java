@@ -8,11 +8,11 @@ import org.reactivecommons.utils.ObjectMapper;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedAsyncClient;
+import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.services.dynamodb.DynamoDbAsyncClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ExecuteStatementRequest;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedAsyncClient;
-import software.amazon.awssdk.services.dynamodb.model.ExecuteStatementResponse;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -23,6 +23,9 @@ public class CreditAdapter
         implements CreditRepository {
 
     private final DynamoDbAsyncClient lowLevelClient;
+
+    private static final TableSchema<CreditEntity> CREDIT_SCHEMA =
+            TableSchema.fromBean(CreditEntity.class);
 
     public CreditAdapter(
             DynamoDbEnhancedAsyncClient enhancedClient,
@@ -65,48 +68,41 @@ public class CreditAdapter
         return super.save(credit);
     }
 
-    public Mono<List<Credit>> findAllActiveCredits() {
-        String stmt = """
-                SELECT client_id, amount, event_type, status,
-                processed_date, error_message
-                FROM "credit_client"
-                WHERE credit_state = true
-                """;
-
-        return executePartiqlList(stmt);
-    }
-
-    public Mono<List<Credit>> findCreditsWithAvailableLimitGreaterThan(
+    @Override
+    public Flux<Credit> findCreditsWithCurrentCreditLimitGreaterThan(
             BigDecimal amount) {
 
-        String stmt = """
-                SELECT client_id, amount, event_type, status,
-                processed_date, error_message
-                FROM "credit_client"
-                WHERE current_credit_limit > ?
-                """;
+        String statement = """
+            SELECT client_id, current_credit_limit,
+                   initial_credit_limit, credit_state,
+                   created_date, updated_date
+            FROM "credit_client"
+            WHERE current_credit_limit > ?
+            """;
 
-        return executePartiqlList(
-                stmt,
+        return executePartiql(
+                statement,
                 AttributeValue.fromN(amount.toPlainString())
         );
     }
 
-    public Mono<List<Credit>> findByStatus(String status) {
+    @Override
+    public Flux<Credit> findByStatus(Boolean status) {
         String statement = """
-            SELECT client_id, amount, event_type, status,
-                   processed_date, error_message
-            FROM "credit_processed_event"
-            WHERE status = ?
+            SELECT client_id, current_credit_limit,
+                   initial_credit_limit, credit_state,
+                   created_date, updated_date
+            FROM "credit_client"
+            WHERE credit_state = ?
             """;
 
-        return executePartiqlList(
+        return executePartiql(
                 statement,
-                AttributeValue.fromS(status)
+                AttributeValue.fromBool(status)
         );
     }
 
-    private Mono<List<Credit>> executePartiqlList(
+    private Flux<Credit> executePartiql(
             String statement,
             AttributeValue... params) {
 
@@ -119,9 +115,10 @@ public class CreditAdapter
                                         .build()
                         )
                 )
-                .flatMapIterable(ExecuteStatementResponse::items)
-                .map(item -> mapper.map(item, CreditEntity.class))
-                .map(entity -> mapper.map(entity, Credit.class))
-                .collectList();
+                .flatMapMany(response ->
+                        Flux.fromIterable(response.items())
+                )
+                .map(CREDIT_SCHEMA::mapToItem)
+                .map(entity -> mapper.map(entity, Credit.class));
     }
 }

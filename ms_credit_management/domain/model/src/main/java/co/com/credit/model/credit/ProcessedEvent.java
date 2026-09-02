@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class ProcessedEvent {
     private String messageId;
     private String clientId;
-    private BigDecimal amount;
+    private BigDecimal totalAmount;
     private String eventType;
     private String status;
     private LocalDateTime processedDate;
