@@ -38,7 +38,7 @@ public class InvoiceHandler {
         return request.bodyToMono(InvoiceDTO.class)
                 .flatMap(validator::validateDto)
                 .map(rqMapper::toModel)
-                .flatMap(invoiceUseCase::createInvoice)
+                .flatMap(invoice -> invoiceUseCase.createInvoice(invoice, UUID.fromString(messageId)))
                 .map(rsMapper::response)
                 .flatMap(invoiceSaved -> ServerResponse.ok()
                         .contentType(MediaType.APPLICATION_JSON)

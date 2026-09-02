@@ -5,7 +5,6 @@ import co.com.management.api.RequestValidator;
 import co.com.management.api.dto.mapper.RQMapper;
 import co.com.management.api.dto.mapper.RSMapper;
 import co.com.management.api.dto.request.ClientDTO;
-import co.com.management.api.dto.response.InvoiceResponseDTO;
 import co.com.management.api.dto.response.StructResponse;
 import co.com.management.usecase.client.ClientUseCase;
 import lombok.RequiredArgsConstructor;
@@ -80,9 +79,10 @@ public class ClientHandler {
         return validator.requirePathVariables(request, Set.of(Constants.ID_PATH))
                 .flatMap(req -> {
                     UUID id = UUID.fromString(req.pathVariable(Constants.ID_PATH));
-                    return clientUseCase.deleteById(id)
+                    return clientUseCase.deleteById(id, UUID.fromString(messageId))
                             .then(ServerResponse.ok()
-                                    .bodyValue(StructResponse.structureRS("ELIMINÉ", HttpStatus.OK.value(), messageId)));
+                                    .bodyValue(StructResponse.structureRS("ELIMINÉ", HttpStatus.OK.value(),
+                                            messageId)));
                 });
     }
 

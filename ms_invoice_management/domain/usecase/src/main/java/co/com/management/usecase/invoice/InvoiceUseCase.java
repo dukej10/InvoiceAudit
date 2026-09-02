@@ -33,7 +33,7 @@ public class InvoiceUseCase {
         return  invoiceRepository.getAllByClientId(clientId, page, size);
     }
 
-    public Mono<Invoice> createInvoice(Invoice invoice) {
+    public Mono<Invoice> createInvoice(Invoice invoice, UUID messageId) {
         invoice.setTotalAmount(calculateTotalAmount(invoice.getProducts()));
         return clientRepository.findById(invoice.getClientId())
                 .then(
@@ -41,7 +41,7 @@ public class InvoiceUseCase {
                 ).flatMap(
                         invoiceSaved -> eventsGateway.send(
                                 Utils.structMsg(invoice.getClientId(), invoiceSaved.getTotalAmount(),
-                                        EventType.BUY)
+                                        EventType.BUY, messageId)
                         ).then(Mono.just(invoiceSaved))
                 );
     }

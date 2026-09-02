@@ -46,8 +46,8 @@ public class RouterRest {
                         .nest(path("/invoices"), invoices -> invoices
                                 .POST("/save", invoiceHandler::saveInvoice)
                                 .GET("/all", invoiceHandler::getInvoicesPageable)
-                                .DELETE("/delete/{id}", invoiceHandler::deleteInvoice)
                                 .DELETE("/delete/all-by-client/{id}", invoiceHandler::deleteAlInvoicesByClient)
+                                .DELETE("/delete/{id}", invoiceHandler::deleteInvoice)
                         )
                 ).filter(
                         ((request, next) ->

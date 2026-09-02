@@ -38,12 +38,12 @@ public class ClientUseCase {
         return clientRepository.findByDocumentNumberAndDocumentType(documentNumber, documentType);
     }
 
-    public Mono<Void> deleteById(UUID id) {
+    public Mono<Void> deleteById(UUID id, UUID messageId) {
         return invoiceRepository.deleteAllByClientId(id).then(
                 clientRepository.deleteClient(id).then(
                         eventsGateway.send(
                                 Utils.structMsg(id, null,
-                                        EventType.CLOSE_CREDIT)
+                                        EventType.CLOSE_CREDIT, messageId)
                         )
                 )
         );
